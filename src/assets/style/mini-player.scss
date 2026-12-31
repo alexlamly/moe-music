@@ -1,0 +1,118 @@
+/* 迷你播放器模式：必须是全局（非 scoped）样式。
+   这套规则要作用到 SidebarNavigation / Header / TitleBar / 主滚动区等兄弟组件，
+   放在组件 scoped 样式里会被加上 data-v 属性而全部失效。 */
+
+/* ---------------- 迷你播放器模式 ----------------
+   窗口 236x56：封面 56（贴满，无上下白边）+ 5 个 30px 按钮（间距 4.4px 等距）+ 右边距 8。
+   拖动交给播放条空白区域，控件单独 no-drag；注意封面不能再设 no-drag，
+   否则整条栏里几乎找不到可拖的地方，窗口就"拖不动"了。 */
+html.mini-player-mode {
+    overflow: hidden;
+
+    .side-navigation,
+    .side-top-actions,
+    .app-header,
+    .titlebar,
+    .app-main-scroll,
+    .onboarding-guide {
+        display: none !important;
+    }
+
+    body {
+        overflow: hidden;
+    }
+
+    .player-container {
+        height: 100vh;
+        justify-content: center;
+        box-shadow: none;
+        /* 不再用 CSS 圆角：Windows 窗口自身会对整个窗口做圆角裁切。
+           之前 CSS 14px 比系统圆角更深，封面被切掉一角后露出底下的页面白底，
+           看起来就是"封面没填满边缘"。让系统统一裁，封面才能贴满到边。 */
+        border-radius: 0 !important;
+        overflow: hidden;
+    }
+
+    .player-container > .progress-bar {
+        display: none;
+    }
+
+    /* 组件内的 .player-bar 是 scoped 样式，特异性比这里高，不加 !important 会被顶掉，
+       表现就是封面贴边、控件顶到窗口边缘。 */
+    .player-bar {
+        /* 关键：原样式是 content-box，width:100% 再叠加 padding 会比窗口宽，
+           又被 flex 居中，左右溢出 —— 这就是封面贴边、右侧顶边的根因 */
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 8px 0 0 !important;
+        gap: 4.4px !important;
+        -webkit-app-region: drag;
+    }
+
+    /* 只有真正要点击的控件排除拖动区。
+       封面必须 no-drag：拖动区会吞掉 click 事件，而点击封面是"回到歌词页"的入口。 */
+    .player-bar button,
+    .player-bar input,
+    .player-bar .extra-btn,
+    .player-bar .controls,
+    .player-bar .extra-controls,
+    .player-bar .album-art {
+        -webkit-app-region: no-drag;
+    }
+
+    .album-art {
+        width: 56px !important;
+        height: 56px !important;
+        margin-right: 0 !important;
+        flex-shrink: 0;
+        /* 圆角交给系统窗口裁剪，自身不要额外削角（否则边角露白） */
+        border-radius: 0 !important;
+
+        img {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 0 !important;
+        }
+    }
+
+    .album-art-hover-indicator {
+        display: none;
+    }
+
+    /* 歌名和歌手条整块去掉 —— 这么窄的窗口里它只会挤占控件位置 */
+    .song-info {
+        display: none !important;
+    }
+
+    .controls {
+        margin: 0 !important;
+        flex-grow: 0 !important;
+        justify-content: flex-start !important;
+        gap: 4.4px !important;
+    }
+
+    .control-btn {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 17px !important;
+    }
+
+    .extra-controls {
+        margin-left: 0 !important;
+        gap: 4.4px !important;
+    }
+
+    .extra-btn {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 15px !important;
+    }
+
+    /* 只保留迷你切换按钮 + 爱心按钮，其余附加功能在这么窄的窗口里放不下也没必要 */
+    .extra-controls > *:not(.mini-toggle-btn):not(.like-btn) {
+        display: none !important;
+    }
+}

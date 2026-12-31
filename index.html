@@ -1,0 +1,80 @@
+<!-- public/index.html -->
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Moe</title>
+    <meta name="theme-color" content="#FF6B6B">
+    <meta name="description" content="moe,一个高颜值的kugou第三方播放器">
+    <meta name="author" content="MoeJue">
+    <meta name="url" content="https://MoeJue.cn/">
+    <meta name="keywords" content="moe,kugou,第三方播放器">
+    <link href="/assets/font-awesome/css/all.min.css" rel="stylesheet">
+    <!-- 启动闪屏：内联样式 + 内联结构，HTML 一解析就能画出来。
+         实测原来 FCP 要 1864ms（等 JS 解析 + Vue 挂载），加上这段后首帧提前到百毫秒级。 -->
+    <style>
+        #boot-splash {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            background: #121212;
+            z-index: 99999;
+        }
+        #boot-splash .boot-logo {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            color: #FF6B6B;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        #boot-splash .boot-bar {
+            width: 120px;
+            height: 3px;
+            border-radius: 3px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        #boot-splash .boot-bar span {
+            display: block;
+            width: 40%;
+            height: 100%;
+            border-radius: 3px;
+            background: #FF6B6B;
+            animation: boot-slide 1s ease-in-out infinite;
+        }
+        @keyframes boot-slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(320%); }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app"><div id="boot-splash"><div class="boot-logo">Moe</div><div class="boot-bar"><span></span></div></div></div>
+    <script type="module" src="/src/main.js"></script>
+    <script>
+        const getBrowserLocale = () => {
+            const browserLang = navigator.language;
+            if (browserLang.startsWith('zh')) {
+                if (browserLang === 'zh-TW' || browserLang === 'zh-HK') {
+                    return 'zh-TW';
+                }
+                return 'zh-CN';
+            }
+            const lang = browserLang.split('-')[0];
+            return Object.keys(messages).includes(lang) ? lang : 'ja';
+        };
+        const settings = JSON.parse(localStorage.getItem('settings'));
+        document.documentElement.lang = settings?.language || getBrowserLocale();
+    </script>
+</body>
+
+</html>

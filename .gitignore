@@ -1,0 +1,23 @@
+# dependencies / build output
+node_modules/
+dist/
+dist_mac/
+dist_electron/
+api/
+api-src/
+*.log
+
+# local user / credential data — must never be committed or pushed
+.env
+.env.*
+*.pem
+*.key
+*.p12
+config.json
+downloads.json
+userData/
+backup/
+
+# OS
+.DS_Store
+Thumbs.db
