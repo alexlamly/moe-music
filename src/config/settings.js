@@ -311,7 +311,8 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                     { displayText: t('da-kai'), value: 'on' },
                     { displayText: t('guan-bi'), value: 'off' }
                 ],
-                available: 'client',
+                available: 'win32',
+                unavailableText: '仅 Windows 支持',
                 label: t('shi-pei-gao-dpi'),
                 showRefreshHint: true,
                 refreshHintText: t('zhong-qi-hou-sheng-xiao')
@@ -510,50 +511,55 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
     }
 ]);
 
+// 快捷键默认值按平台区分：macOS 用 Command（录制/显示层记为 Meta，对应 ⌘）
+const isMacPlatform = typeof window !== 'undefined' && window.electron?.platform === 'darwin';
+const shortcutPrimary = isMacPlatform ? 'Meta' : 'Ctrl';
+const shortcutAlt = isMacPlatform ? 'Alt+Meta' : 'Alt+Ctrl';
+
 export const createShortcutConfigs = (t) => ({
     mainWindow: {
         label: t('xian-shi-yin-cang-zhu-chuang-kou'),
-        defaultValue: 'Ctrl+Shift+S'
+        defaultValue: `${shortcutPrimary}+Shift+S`
     },
     quitApp: {
         label: t('tui-chu-zhu-cheng-xu'),
-        defaultValue: 'Ctrl+Q'
+        defaultValue: `${shortcutPrimary}+Q`
     },
     prevTrack: {
         label: t('shang-yi-shou'),
-        defaultValue: 'Alt+Ctrl+Left'
+        defaultValue: `${shortcutAlt}+Left`
     },
     nextTrack: {
         label: t('xia-yi-shou'),
-        defaultValue: 'Alt+Ctrl+Right'
+        defaultValue: `${shortcutAlt}+Right`
     },
     playPause: {
         label: t('zan-ting-bo-fang'),
-        defaultValue: 'Alt+Ctrl+Space'
+        defaultValue: `${shortcutAlt}+Space`
     },
     volumeUp: {
         label: t('yin-liang-zeng-jia'),
-        defaultValue: 'Alt+Ctrl+Up'
+        defaultValue: `${shortcutAlt}+Up`
     },
     volumeDown: {
         label: t('yin-liang-jian-xiao'),
-        defaultValue: 'Alt+Ctrl+Down'
+        defaultValue: `${shortcutAlt}+Down`
     },
     mute: {
         label: t('jing-yin'),
-        defaultValue: 'Alt+Ctrl+M'
+        defaultValue: `${shortcutAlt}+M`
     },
     like: {
         label: t('tian-jia-wo-xi-huan'),
-        defaultValue: 'Alt+Ctrl+L'
+        defaultValue: `${shortcutAlt}+L`
     },
     mode: {
         label: t('qie-huan-bo-fang-mo-shi'),
-        defaultValue: 'Alt+Ctrl+P'
+        defaultValue: `${shortcutAlt}+P`
     },
     toggleDesktopLyrics: {
         label: t('xian-shi-yin-cang-zhuo-mian-ge-ci'),
-        defaultValue: 'Alt+Ctrl+D'
+        defaultValue: `${shortcutAlt}+D`
     }
 });
 

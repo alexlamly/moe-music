@@ -1,0 +1,98 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - macos
+    paths-ignore:
+      - "**/*.md"
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cache Electron / electron-builder / pkg
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/.pkg-cache
+          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build macOS API server
+        run: |
+          set -euxo pipefail
+          git clone https://github.com/MakcRe/KuGouMusicApi.git api-src
+          cd api-src
+          git checkout a5a98013cce79fe0ae2ad65fc84b68176ebcfc1e
+          npm install --no-audit --no-fund
+          mkdir -p bin
+          # 该 commit 的 package.json 只有 pkgmacos（x64），arm64 直接调用 pkg 指定 node16-macos-arm64
+          npx pkg . -t node14-macos-x64 -C GZip -o bin/app_macos --no-bytecode
+          npx pkg . -t node16-macos-arm64 -C GZip -o bin/app_macos_arm64 --no-bytecode
+          chmod +x bin/app_macos bin/app_macos_arm64
+          mkdir -p ../api/bin
+          cp bin/app_macos bin/app_macos_arm64 ../api/bin/
+          ls -la ../api/bin
+
+      - name: Build renderer
+        run: npm run build
+
+      - name: Build macOS packages
+        run: |
+          set -o pipefail
+          npx electron-builder --config electron-builder.config.js --mac --x64 --arm64 --publish never 2>&1 | tee build-mac.log
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          if [ -f build-mac.log ]; then
+            tail -n 15 build-mac.log | tr '\r' '\n' | grep -v '^$' | tail -n 10 | sed 's/%/%25/g' | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+
+      - name: List artifacts
+        run: ls -la dist_mac
+
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/macos'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v3.0.1-mac
+          name: Moe v3.0.1 (macOS)
+          body: |
+            基于 MoeKoeMusic v1.7.1 定制的 Moe macOS 版。
+
+            - 架构：x64（Intel）与 arm64（Apple Silicon），提供 dmg / zip
+            - 未做 Apple 开发者签名与公证：首次打开请右键 → 打开；若提示「已损坏」，请执行
+              `xattr -dr com.apple.quarantine /Applications/Moe.app`
+            - 功能与 Windows v3.0.1 对齐（喜欢/收藏同步、下载页、听歌时长、风控规避、迷你窗等）
+          files: |
+            dist_mac/*.dmg
+            dist_mac/*.zip
+          overwrite_files: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

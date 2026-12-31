@@ -9,7 +9,13 @@ import MessagePlugin from './plugins/MessagePlugin';
 import i18n from './utils/i18n';
 import '@/assets/themes/dark.scss';
 import '@/assets/style/mini-player.scss';
+import '@/assets/style/macos.scss';
 import { registerSW } from 'virtual:pwa-register'
+
+// 平台标记：样式层用 html.platform-darwin / platform-win32 做平台差异化
+if (typeof window !== 'undefined' && window.electron?.platform) {
+  document.documentElement.classList.add(`platform-${window.electron.platform}`);
+}
 
 const app = createApp(App);
 const pinia = createPinia();

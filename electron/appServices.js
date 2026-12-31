@@ -171,6 +171,48 @@ export function showMainWindow(win) {
     target.focus();
 }
 
+// macOS 精简应用菜单：不设置的话会落到 Electron 默认菜单（带开发者项）。
+// 保留编辑/窗口/退出等标准角色，输入框的 Cmd+C / Cmd+V / Cmd+Q 才能正常工作。
+export function setupMacAppMenu() {
+    if (process.platform !== 'darwin') return;
+    const template = [
+        {
+            label: 'Moe',
+            submenu: [
+                { role: 'about', label: '关于 Moe' },
+                { type: 'separator' },
+                { role: 'hide', label: '隐藏 Moe' },
+                { role: 'hideOthers', label: '隐藏其他' },
+                { role: 'unhide', label: '全部显示' },
+                { type: 'separator' },
+                { role: 'quit', label: '退出 Moe' }
+            ]
+        },
+        {
+            label: '编辑',
+            submenu: [
+                { role: 'undo', label: '撤销' },
+                { role: 'redo', label: '重做' },
+                { type: 'separator' },
+                { role: 'cut', label: '剪切' },
+                { role: 'copy', label: '拷贝' },
+                { role: 'paste', label: '粘贴' },
+                { role: 'selectAll', label: '全选' }
+            ]
+        },
+        {
+            label: '窗口',
+            submenu: [
+                { role: 'minimize', label: '最小化' },
+                { role: 'zoom', label: '缩放' },
+                { type: 'separator' },
+                { role: 'front', label: '前置全部窗口' }
+            ]
+        }
+    ];
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 let lyricsWindow;
 
 const persistLyricsWindowBounds = () => {
@@ -514,7 +556,8 @@ export function startApiServer() {
                     apiPath = path.join(process.resourcesPath, '../api', 'app_win.exe');
                     break;
                 case 'darwin':
-                    apiPath = path.join(process.resourcesPath, '../api', 'app_macos');
+                    // Apple Silicon 需要 arm64 版本的 API 二进制，Intel 走 x64
+                    apiPath = path.join(process.resourcesPath, '../api', process.arch === 'arm64' ? 'app_macos_arm64' : 'app_macos');
                     break;
                 case 'linux':
                     apiPath = path.join(process.resourcesPath, '../api', 'app_linux');
@@ -867,8 +910,12 @@ export function registerProtocolHandler(mainWindow) {
         protocolMainWindow = mainWindow;
     }
 
-    // 注册协议
-    app.setAsDefaultProtocolClient(PROTOCOL, process.execPath);
+    // 注册协议（macOS 打包应用不需要也不应该传 execPath，协议由 Info.plist 的 CFBundleURLTypes 接管）
+    if (process.platform === 'darwin') {
+        app.setAsDefaultProtocolClient(PROTOCOL);
+    } else {
+        app.setAsDefaultProtocolClient(PROTOCOL, process.execPath);
+    }
 
     // 处理启动参数
     handleArgv(process.argv);
@@ -876,9 +923,7 @@ export function registerProtocolHandler(mainWindow) {
     // 处理第二个实例的启动参数
     app.on('second-instance', (event, commandLine) => {
         if (protocolMainWindow) {
-            if (protocolMainWindow.isMinimized()) protocolMainWindow.restore();
-            protocolMainWindow.show();
-            protocolMainWindow.focus();
+            showMainWindow(protocolMainWindow);
             handleArgv(commandLine);
         }
     });

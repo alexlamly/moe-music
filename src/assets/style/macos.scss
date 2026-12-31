@@ -1,0 +1,41 @@
+/* macOS 专属样式适配。
+ *
+ * macOS 下窗口是 hiddenInset / 无自定义标题栏（TitleBar.vue 在 mac 隐藏），
+ * 系统流量灯固定悬浮在左上角（约 12,11 起，宽约 54px、高约 14px）。
+ * 这里统一给顶部内容让出流量灯的位置，并去掉 Windows 三按钮专用的右侧拖拽豁免区。
+ */
+
+html.platform-darwin {
+    /* 侧栏顶部：头像区下移，避免被流量灯压住 */
+    .side-profile {
+        padding-top: 34px;
+    }
+
+    .side-navigation.collapsed .side-profile {
+        padding-top: 34px;
+    }
+
+    /* 侧栏顶部工具条：mac 没有右上角三按钮，整条都可以拖动 */
+    .side-top-actions::before {
+        inset: 0;
+    }
+
+    /* 顶部导航模式（Header.vue）：左侧让出流量灯，拖拽区同样去掉右侧豁免 */
+    .app-header {
+        padding-top: 6px;
+    }
+
+    .app-header::before {
+        inset: 0 0 0 84px;
+    }
+
+    .app-header .navigation {
+        padding-left: 88px;
+    }
+
+    /* mac 无自定义标题栏，隐藏 Windows 风格的滚动条宽度补偿 */
+    ::-webkit-scrollbar {
+        width: 0;
+        height: 0;
+    }
+}

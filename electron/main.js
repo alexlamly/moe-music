@@ -3,7 +3,7 @@ import {
     createWindow, createTray, createTouchBar, startApiServer,
     stopApiServer, registerShortcut,
     playStartupSound, createLyricsWindow, setThumbarButtons,
-    registerProtocolHandler, sendHashAfterLoad, getTray, createMvWindow, showMainWindow
+    registerProtocolHandler, sendHashAfterLoad, getTray, createMvWindow, showMainWindow, setupMacAppMenu
 } from './appServices.js';
 import log from 'electron-log';
 import { initDownloadService } from './services/downloadService.js';
@@ -51,6 +51,7 @@ app.on('ready', () => {
         statusBarLyricsService.init(mainWindow, store, getTray, createTray);
 
         if (process.platform === "darwin" && store.get('settings')?.touchBar == 'on') createTouchBar(mainWindow);
+        if (process.platform === 'darwin') setupMacAppMenu();
         playStartupSound();
         registerShortcut();
         apiService.init(mainWindow);
@@ -202,10 +203,11 @@ app.on('will-quit', () => {
 ipcMain.on('save-settings', (event, settings) => {
     store.set('settings', settings);
     if (['on', 'off'].includes(settings?.autoStart)) {
-        app.setLoginItemSettings({
-            openAtLogin: settings?.autoStart === 'on',
-            path: app.getPath('exe'),
-        });
+        const openAtLogin = settings?.autoStart === 'on';
+        // path 仅 Windows 使用；macOS 的登录项由系统按 App 注册
+        app.setLoginItemSettings(process.platform === 'win32'
+            ? { openAtLogin, path: app.getPath('exe') }
+            : { openAtLogin });
     }
 });
 ipcMain.on('clear-settings', (event) => {
@@ -383,8 +385,15 @@ function enterMiniMode() {
     mainWindow.setMinimumSize(180, 56);
     mainWindow.setAlwaysOnTop(true, 'floating');
     mainWindow.setResizable(false);
-    // 迷你窗不占任务栏：只留顶边吸附条 + 托盘图标
-    mainWindow.setSkipTaskbar(true);
+    if (process.platform === 'darwin') {
+        // macOS 没有任务栏：隐藏 Dock 图标等价于 Windows 的 skipTaskbar；
+        // 同时隐藏流量灯，否则会压在封面和按钮上
+        app.dock?.hide();
+        mainWindow.setWindowButtonVisibility(false);
+    } else {
+        // 迷你窗不占任务栏：只留顶边吸附条 + 托盘图标
+        mainWindow.setSkipTaskbar(true);
+    }
     startMiniDockWatcher();
     // 236 x 56：封面 56（无上下留白）+ 5 个 30px 按钮（间距 4.4 等距）+ 右边距 8
     const width = 236;
@@ -569,8 +578,13 @@ function exitMiniMode() {
     mainWindow.setBounds(saved.bounds);
     mainWindow.setMinimumSize(890, 750);
     mainWindow.setAlwaysOnTop(!!saved.alwaysOnTop);
-    // 退出迷你模式恢复任务栏图标
-    mainWindow.setSkipTaskbar(false);
+    if (process.platform === 'darwin') {
+        app.dock?.show();
+        mainWindow.setWindowButtonVisibility(true);
+    } else {
+        // 退出迷你模式恢复任务栏图标
+        mainWindow.setSkipTaskbar(false);
+    }
     if (saved.maximized) mainWindow.maximize();
     return true;
 }
